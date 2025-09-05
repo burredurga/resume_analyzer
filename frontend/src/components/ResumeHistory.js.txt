@@ -1,0 +1,52 @@
+import React, { useEffect, useState } from "react";
+
+export default function ResumeHistory() {
+  const [history, setHistory] = useState([]);
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    fetch("http://localhost:3000/history")
+      .then((res) => res.json())
+      .then(setHistory)
+      .catch(() => setHistory([]));
+  }, []);
+
+  return (
+    <div>
+      <h1>Historical Resume Viewer</h1>
+      <table border="1" cellPadding="8" cellSpacing="0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>File Name</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {history.map((item) => {
+            const analysis = item.analysis || {};
+            return (
+              <tr key={item.id}>
+                <td>{analysis.name}</td>
+                <td>{analysis.email}</td>
+                <td>{item.file_name}</td>
+                <td>
+                  <button onClick={() => setSelected(item)}>View Details</button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {selected && (
+        <div style={{ border: "1px solid #ccc", marginTop: 20, padding: 20 }}>
+          <h2>Details for {selected.analysis.name}</h2>
+          <pre>{JSON.stringify(selected.analysis, null, 2)}</pre>
+          <button onClick={() => setSelected(null)}>Close</button>
+        </div>
+      )}
+    </div>
+  );
+}

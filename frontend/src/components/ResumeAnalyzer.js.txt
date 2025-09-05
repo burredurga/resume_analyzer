@@ -1,0 +1,123 @@
+import React, { useState } from "react";
+
+export default function ResumeAnalyzer() {
+  const [file, setFile] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleFileChange = (e) => {
+    const selected = e.target.files[0];
+    if (selected && selected.type === "application/pdf") {
+      setFile(selected);
+      setError("");
+    } else {
+      setError("Please upload a PDF file.");
+      setFile(null);
+    }
+  };
+
+  const analyzePDF = async () => {
+    if (!file) return;
+    setLoading(true);
+    const formData = new FormData();
+    formData.append("pdfFile", file);
+    try {
+      const response = await fetch("http://localhost:3000/analyze-pdf", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      setFeedback(data);
+    } catch (e) {
+      setError("Failed to analyze resume.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <h1>Live Resume Analysis</h1>
+      <input type="file" accept=".pdf" onChange={handleFileChange} />
+      <button disabled={!file || loading} onClick={analyzePDF}>
+        Analyze Resume
+      </button>
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      {loading && <p>Analyzing...</p>}
+      {feedback && (
+        <div>
+          <h2>{feedback.name}</h2>
+          <p>Email: {feedback.email}</p>
+          <p>Phone: {feedback.phone}</p>
+          <p>
+            LinkedIn:{" "}
+            <a href={feedback.linkedin} target="_blank" rel="noreferrer">
+              {feedback.linkedin}
+            </a>
+          </p>
+          <h3>Summary</h3>
+          <p>{feedback.summary}</p>
+
+          <h3>Education</h3>
+          {feedback.education.map((edu, i) => (
+            <p key={i}>
+              {edu.degree}, {edu.institution} ({edu.year}) - CGPA: {edu.cgpa}
+            </p>
+          ))}
+
+          <h3>Work Experience</h3>
+          {feedback.work_experience.map((work, i) => (
+            <div key={i}>
+              <p>
+                <strong>{work.role}</strong> at {work.company} ({work.duration})
+              </p>
+              <ul>
+                {work.achievements.map((a, idx) => (
+                  <li key={idx}>{a}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <h3>Projects</h3>
+          {feedback.projects.map((proj, i) => (
+            <div key={i}>
+              <p>
+                <strong>{proj.name}</strong> ({proj.date})
+              </p>
+              <ul>
+                {proj.description.map((d, idx) => (
+                  <li key={idx}>{d}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <h3>Certifications & Trainings</h3>
+          <ul>
+            {feedback.certifications.map((cert, i) => (
+              <li key={i}>{cert}</li>
+            ))}
+          </ul>
+
+          <h3>Skills</h3>
+          <p>
+            <strong>Technical:</strong> {feedback.skills.technical.join(", ")}
+          </p>
+          <p>
+            <strong>Soft:</strong>{" "}
+            {feedback.skills.soft && feedback.skills.soft.length > 0
+              ? feedback.skills.soft.join(", ")
+              : "None"}
+          </p>
+
+          <h3>AI-Generated Feedback</h3>
+          <p>Rating: {feedback.rating} / 10</p>
+          <p>Improvement Areas: {feedback.improvement}</p>
+          <p>Suggested Upskilling: {feedback.upskill.join(", ")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
